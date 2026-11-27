@@ -1,55 +1,28 @@
-# SyncUp - Main Deployment Configuration
+# SyncUp - Deployment
 
-## ✅ Current Stable Version: v1.0-stable
+SyncUp is deployed as two separate services:
 
-This is the **MAIN** deployment configuration that works reliably on Vercel.
+| Part     | Host   | Config                      |
+|----------|--------|-----------------------------|
+| Frontend | Vercel | `vercel.json` (repo root)   |
+| Backend  | Render | `render.yaml` (`backend/`)  |
 
-## 📁 Key Configuration Files
+## Frontend (Vercel)
 
-### `vercel.json` - Main Deployment Config
-```json
-{
-  "buildCommand": "bash build.sh",
-  "outputDirectory": "frontend/dist",
-  "functions": {
-    "api/index.js": {
-      "maxDuration": 30
-    }
-  },
-  "rewrites": [
-    {
-      "source": "/api/(.*)",
-      "destination": "/api"
-    },
-    {
-      "source": "/(.*)",
-      "destination": "/index.html"
-    }
-  ]
-}
-```
+`vercel.json` installs and builds only the `frontend/` app and serves `frontend/dist`
+as a single-page app (every path rewrites to `index.html`).
 
-### `build.sh` - Build Script
-```bash
-#!/bin/bash
-cd frontend
-npm ci
-npm run build
-```
+The frontend talks to the Render backend directly, using `VITE_BACKEND_URL`
+(see `frontend/.env.production`; the fallback is set in `frontend/src/lib/axios.js`).
 
-### `api/index.js` - Serverless Backend Function
-- Entry point for all backend routes
-- Includes auth, chatbot, fitness, finance, goals, etc.
-- Connected to MongoDB
+**Do not add an `api/` folder at the repo root.** Vercel turns every file in it into a
+serverless function, and the frontend-only install step does not install the backend's
+dependencies, so the deployment breaks.
 
-## 🚀 Deployment Process
+## Backend (Render)
 
-1. **Frontend**: React + Vite → builds to `frontend/dist/`
-2. **Backend**: Node.js/Express → serverless function at `/api`
-3. **Build**: Uses `bash build.sh` command
-4. **Routing**: Frontend SPA + API routes configured
-
-## 🔧 Required Environment Variables (Vercel Dashboard)
+Defined in `render.yaml`, with root directory `backend`. Set these environment variables
+in the Render dashboard:
 
 ```
 MONGO_URI=your_mongodb_connection_string
@@ -58,16 +31,4 @@ GEMINI_API_KEY=your_gemini_api_key
 NODE_ENV=production
 ```
 
-## 📊 Status
-- ✅ Frontend: Working and deployed
-- ✅ Backend: Serverless function created
-- ⏳ Database: Needs environment variables
-- 🎯 **This is the MAIN configuration to use going forward**
-
-## 🏷️ Version Tags
-- `v1.0-stable` - Current stable deployment configuration
-
----
-**Last Updated**: September 4, 2025
-**Commit**: 103cb58
-**Status**: MAIN/PRIMARY CONFIGURATION
+Allow the Vercel domain in the backend's CORS configuration so that cookies work.
